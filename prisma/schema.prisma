@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Collection {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  title        String
+  emotionType  String
+  curatorNote  String
+  catalogId    String @unique
+  closingLine  String
+
+  originalText String?
+  saveMode     String @default("summary_only")
+  exportedCount Int    @default(0)
+
+  tags CollectionTag[]
+
+  @@index([createdAt])
+  @@index([emotionType])
+}
+
+model Tag {
+  id    String @id @default(cuid())
+  name  String @unique
+  color String @default("#666666")
+
+  collections CollectionTag[]
+}
+
+model CollectionTag {
+  collectionId String
+  tagId       String
+  collection  Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  tag         Tag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, tagId])
+}
+
+model Settings {
+  id String @id @default("default")
+
+  apiKey                   String?
+  baseUrl                  String  @default("https://api.openai.com/v1")
+  modelName                String  @default("gpt-4o-mini")
+  saveOriginalByDefault    Boolean @default(false)
+  defaultExportFormat      String  @default("png")
+  museumName               String  @default("第七封信")
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+}
+
+model ExportLog {
+  id           String   @id @default(cuid())
+  collectionId String
+  format       String
+  createdAt    DateTime @default(now())
+
+  @@index([collectionId])
+}
+
+model Moment {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  content   String
+  category  String
+  emotion   String?
+}
